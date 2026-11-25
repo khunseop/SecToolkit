@@ -2,7 +2,7 @@
 <div id="view-ipintersect" class="content-section">
     <div class="tool-card" style="max-width: 1200px;">
         <h4 class="fw-bold mb-3">IP Intersection Finder</h4>
-        <p class="text-muted small mb-4">두 그룹의 IP 리스트를 비교하여 겹치는 대역을 찾아냅니다. (IP, CIDR, Range 지원)</p>
+        <p class="text-muted small mb-4">Set A의 항목마다 Set B와 겹치는지(없음/일부/전체)와 겹친 값을 보여줍니다. (IP, CIDR, Range 지원, 한 줄에 하나)</p>
         
         <div class="row g-4 mb-4">
             <!-- Set A -->
@@ -31,8 +31,8 @@
             <div class="col-lg-4">
                 <div class="p-3 rounded bg-light border h-100 d-flex flex-column">
                     <label class="small fw-bold mb-2 d-flex justify-content-between">
-                        Overlapping Results
-                        <span class="badge bg-primary" id="intersectCount">0 matches</span>
+                        Set A 기준 결과
+                        <span class="badge bg-primary" id="intersectCount">-</span>
                     </label>
                     <div id="intersectResults" class="flex-grow-1 overflow-auto" style="max-height: 400px;">
                         <div class="text-center text-muted py-5 mt-5">

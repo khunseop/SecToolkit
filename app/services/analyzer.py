@@ -215,46 +215,72 @@ class AnalyzerService:
 
     @staticmethod
     def find_ip_intersections(list_a: str, list_b: str) -> dict:
+        """Set A 항목 기준으로 Set B와의 겹침 여부/겹친 값을 반환한다.
+
+        status: none(겹침 없음) / partial(일부 겹침) / full(A 항목 전체가 B에 포함)
+        """
         def parse_ips(raw_text):
-            lines = [line.strip() for line in raw_text.split('\n') if line.strip()]
-            parsed = []
-            for item in lines:
+            parsed, errors = [], []
+            for item in (line.strip() for line in raw_text.split('\n')):
+                if not item:
+                    continue
                 try:
                     if '-' in item:
                         start_ip, end_ip = [ip.strip() for ip in item.split('-')]
                         start_int = int(ipaddress.IPv4Address(start_ip))
                         end_int = int(ipaddress.IPv4Address(end_ip))
-                        parsed.append((start_int, end_int, item))
+                        if start_int > end_int:
+                            raise ValueError("range start is after end")
                     else:
                         net = ipaddress.IPv4Network(item, strict=False)
                         start_int = int(net.network_address)
                         end_int = int(net.broadcast_address)
-                        parsed.append((start_int, end_int, item))
-                except:
-                    continue
-            return parsed
+                    parsed.append((start_int, end_int, item))
+                except Exception:
+                    errors.append(item)
+            return parsed, errors
 
-        ips_a = parse_ips(list_a)
-        ips_b = parse_ips(list_b)
-        matches = []
+        def fmt(start, end):
+            s = str(ipaddress.IPv4Address(start))
+            return s if start == end else f"{s} - {ipaddress.IPv4Address(end)}"
+
+        ips_a, errors_a = parse_ips(list_a)
+        ips_b, errors_b = parse_ips(list_b)
+        results = []
 
         for start_a, end_a, orig_a in ips_a:
+            pieces, matched_b = [], []
             for start_b, end_b, orig_b in ips_b:
                 overlap_start = max(start_a, start_b)
                 overlap_end = min(end_a, end_b)
-                
                 if overlap_start <= overlap_end:
-                    overlap_str = f"{ipaddress.IPv4Address(overlap_start)}"
-                    if overlap_start != overlap_end:
-                        overlap_str += f" - {ipaddress.IPv4Address(overlap_end)}"
-                    
-                    matches.append({
-                        "source_a": orig_a,
-                        "source_b": orig_b,
-                        "overlap": overlap_str
-                    })
+                    pieces.append((overlap_start, overlap_end))
+                    if orig_b not in matched_b:
+                        matched_b.append(orig_b)
 
-        return {"matches": matches}
+            # B 여러 항목에 걸친 겹침을 합쳐서 표시
+            merged = []
+            for s, e in sorted(pieces):
+                if merged and s <= merged[-1][1] + 1:
+                    merged[-1][1] = max(merged[-1][1], e)
+                else:
+                    merged.append([s, e])
+
+            if not merged:
+                status = "none"
+            elif len(merged) == 1 and merged[0][0] == start_a and merged[0][1] == end_a:
+                status = "full"
+            else:
+                status = "partial"
+
+            results.append({
+                "source_a": orig_a,
+                "status": status,
+                "overlap": ", ".join(fmt(s, e) for s, e in merged),
+                "matched_b": matched_b
+            })
+
+        return {"results": results, "errors": {"a": errors_a, "b": errors_b}}
 
     @staticmethod
     def summarize_ips(raw_text: str, class_c: bool = False) -> dict:

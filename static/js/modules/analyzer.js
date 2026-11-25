@@ -98,14 +98,24 @@ export async function findIpIntersections() {
     const resultsDiv = document.getElementById('intersectResults');
     resultsDiv.innerHTML = '<div class="text-center py-5"><div class="spinner-border spinner-border-sm text-primary"></div><br><small class="text-muted">비교 중...</small></div>';
     
+    const statusMap = {
+        none: { label: '겹침 없음', badge: 'bg-danger', text: 'NONE' },
+        partial: { label: '일부 겹침', badge: 'bg-warning text-dark', text: 'PARTIAL' },
+        full: { label: '전체 포함', badge: 'bg-success', text: 'FULL' }
+    };
+    
     try {
         const data = await postIpIntersect(listA, listB);
-        const matches = data.matches || [];
+        const results = data.results || [];
+        const errors = data.errors || { a: [], b: [] };
         
-        document.getElementById('intersectCount').innerText = `${matches.length} matches`;
+        const cnt = { none: 0, partial: 0, full: 0 };
+        results.forEach(r => { cnt[r.status] = (cnt[r.status] || 0) + 1; });
+        document.getElementById('intersectCount').innerText =
+            `전체 ${cnt.full} / 일부 ${cnt.partial} / 없음 ${cnt.none}`;
         
-        if (matches.length === 0) {
-            resultsDiv.innerHTML = '<div class="text-center text-muted py-5 mt-5"><small>겹치는 대역이 없습니다.</small></div>';
+        if (results.length === 0 && errors.a.length === 0 && errors.b.length === 0) {
+            resultsDiv.innerHTML = '<div class="text-center text-muted py-5 mt-5"><small>Set A에 유효한 항목이 없습니다.</small></div>';
             document.getElementById('intersectResultsText').value = "";
             document.getElementById('btnCopyIntersect').disabled = true;
             return;
@@ -114,20 +124,40 @@ export async function findIpIntersections() {
         let html = '';
         let textResults = '';
         
-        matches.forEach(m => {
+        results.forEach(r => {
+            const st = statusMap[r.status];
+            const overlap = r.overlap || '-';
+            const matchedB = r.matched_b.length ? r.matched_b.join(', ') : '-';
             html += `
                 <div class="card mb-2 border-0 shadow-sm">
                     <div class="card-body p-2 small">
-                        <div class="fw-bold text-primary mb-1">${m.overlap}</div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold">${r.source_a}</span>
+                            <span class="badge ${st.badge}">${st.label}</span>
+                        </div>
+                        <div class="text-primary">${overlap}</div>
                         <div class="text-muted" style="font-size: 0.75rem;">
-                            <span class="badge bg-light text-dark border-0">A</span> ${m.source_a}<br>
-                            <span class="badge bg-light text-dark border-0">B</span> ${m.source_b}
+                            <span class="badge bg-light text-dark border-0">B</span> ${matchedB}
                         </div>
                     </div>
                 </div>
             `;
-            textResults += `[Match] Overlap: ${m.overlap} (A: ${m.source_a}, B: ${m.source_b})\n`;
+            textResults += `[${st.text}] A: ${r.source_a} | Overlap: ${r.overlap || '-'} | B: ${matchedB}\n`;
         });
+        
+        const errorLines = [
+            ...errors.a.map(v => `Set A: ${v}`),
+            ...errors.b.map(v => `Set B: ${v}`)
+        ];
+        if (errorLines.length > 0) {
+            html += `
+                <div class="alert alert-warning small p-2 mt-2">
+                    <div class="fw-bold mb-1">파싱 오류 (${errorLines.length}건, 비교에서 제외됨)</div>
+                    ${errorLines.join('<br>')}
+                </div>
+            `;
+            textResults += errorLines.map(l => `[ERROR] ${l}`).join('\n') + '\n';
+        }
         
         resultsDiv.innerHTML = html;
         document.getElementById('intersectResultsText').value = textResults;
