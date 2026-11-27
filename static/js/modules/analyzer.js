@@ -86,6 +86,14 @@ export async function uploadHar() {
     }
 }
 
+function setIntersectCopy(statusText, overlapText) {
+    document.getElementById('intersectStatusText').value = statusText;
+    document.getElementById('intersectOverlapText').value = overlapText;
+    const disabled = statusText === '';
+    document.getElementById('btnCopyIntersectStatus').disabled = disabled;
+    document.getElementById('btnCopyIntersectOverlap').disabled = disabled;
+}
+
 export async function findIpIntersections() {
     const listA = document.getElementById('intersectInputA').value;
     const listB = document.getElementById('intersectInputB').value;
@@ -116,13 +124,13 @@ export async function findIpIntersections() {
         
         if (results.length === 0 && errors.a.length === 0 && errors.b.length === 0) {
             resultsDiv.innerHTML = '<div class="text-center text-muted py-5 mt-5"><small>Set A에 유효한 항목이 없습니다.</small></div>';
-            document.getElementById('intersectResultsText').value = "";
-            document.getElementById('btnCopyIntersect').disabled = true;
+            setIntersectCopy('', '');
             return;
         }
         
         let html = '';
-        let textResults = '';
+        const statusLines = [];
+        const overlapLines = [];
         
         results.forEach(r => {
             const st = statusMap[r.status];
@@ -142,7 +150,8 @@ export async function findIpIntersections() {
                     </div>
                 </div>
             `;
-            textResults += `[${st.text}] A: ${r.source_a} | Overlap: ${r.overlap || '-'} | B: ${matchedB}\n`;
+            statusLines.push(st.label);
+            overlapLines.push(r.overlap);
         });
         
         const errorLines = [
@@ -156,12 +165,10 @@ export async function findIpIntersections() {
                     ${errorLines.join('<br>')}
                 </div>
             `;
-            textResults += errorLines.map(l => `[ERROR] ${l}`).join('\n') + '\n';
         }
         
         resultsDiv.innerHTML = html;
-        document.getElementById('intersectResultsText').value = textResults;
-        document.getElementById('btnCopyIntersect').disabled = false;
+        setIntersectCopy(statusLines.join('\n'), overlapLines.join('\n'));
         
     } catch (error) {
         resultsDiv.innerHTML = `<div class="alert alert-danger small p-2">Error: ${error.message}</div>`;
