@@ -42,10 +42,12 @@
                     <div class="d-flex gap-2 mt-3">
                         <button class="btn btn-outline-secondary btn-sm flex-fill" onclick="copyToClipboard('intersectStatusText')" id="btnCopyIntersectStatus" disabled>결과 복사</button>
                         <button class="btn btn-outline-secondary btn-sm flex-fill" onclick="copyToClipboard('intersectOverlapText')" id="btnCopyIntersectOverlap" disabled>오버랩 복사</button>
+                        <button class="btn btn-outline-secondary btn-sm flex-fill" onclick="copyToClipboard('intersectMatchedText')" id="btnCopyIntersectMatched" disabled>매칭 B 복사</button>
                     </div>
                     <!-- Hidden textareas for copying (one line per Set A item, for Excel paste) -->
                     <textarea id="intersectStatusText" class="d-none"></textarea>
                     <textarea id="intersectOverlapText" class="d-none"></textarea>
+                    <textarea id="intersectMatchedText" class="d-none"></textarea>
                 </div>
             </div>
         </div>

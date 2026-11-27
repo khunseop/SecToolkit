@@ -86,12 +86,14 @@ export async function uploadHar() {
     }
 }
 
-function setIntersectCopy(statusText, overlapText) {
+function setIntersectCopy(statusText, overlapText, matchedText) {
     document.getElementById('intersectStatusText').value = statusText;
     document.getElementById('intersectOverlapText').value = overlapText;
+    document.getElementById('intersectMatchedText').value = matchedText;
     const disabled = statusText === '';
     document.getElementById('btnCopyIntersectStatus').disabled = disabled;
     document.getElementById('btnCopyIntersectOverlap').disabled = disabled;
+    document.getElementById('btnCopyIntersectMatched').disabled = disabled;
 }
 
 export async function findIpIntersections() {
@@ -125,18 +127,20 @@ export async function findIpIntersections() {
         
         if (results.length === 0 && errors.a.length === 0 && errors.b.length === 0) {
             resultsDiv.innerHTML = '<div class="text-center text-muted py-5 mt-5"><small>Set A에 유효한 항목이 없습니다.</small></div>';
-            setIntersectCopy('', '');
+            setIntersectCopy('', '', '');
             return;
         }
         
         let html = '';
         const statusLines = [];
         const overlapLines = [];
+        const matchedLines = [];
         
         results.forEach(r => {
             if (r.status === 'blank') {
                 statusLines.push('');
                 overlapLines.push('');
+                matchedLines.push('');
                 return;
             }
             const st = statusMap[r.status];
@@ -158,6 +162,7 @@ export async function findIpIntersections() {
             `;
             statusLines.push(st.label);
             overlapLines.push(r.overlap || 'None');
+            matchedLines.push(r.matched_b.length ? r.matched_b.join(', ') : 'None');
         });
         
         const errorLines = [
@@ -174,7 +179,7 @@ export async function findIpIntersections() {
         }
         
         resultsDiv.innerHTML = html;
-        setIntersectCopy(statusLines.join('\n'), overlapLines.join('\n'));
+        setIntersectCopy(statusLines.join('\n'), overlapLines.join('\n'), matchedLines.join('\n'));
         
     } catch (error) {
         resultsDiv.innerHTML = `<div class="alert alert-danger small p-2">Error: ${error.message}</div>`;
