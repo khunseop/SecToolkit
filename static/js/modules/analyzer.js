@@ -109,7 +109,8 @@ export async function findIpIntersections() {
     const statusMap = {
         none: { label: '겹침 없음', badge: 'bg-danger', text: 'NONE' },
         partial: { label: '일부 겹침', badge: 'bg-warning text-dark', text: 'PARTIAL' },
-        full: { label: '전체 포함', badge: 'bg-success', text: 'FULL' }
+        full: { label: '전체 포함', badge: 'bg-success', text: 'FULL' },
+        error: { label: '파싱 오류', badge: 'bg-secondary', text: 'ERROR' }
     };
     
     try {
@@ -133,6 +134,11 @@ export async function findIpIntersections() {
         const overlapLines = [];
         
         results.forEach(r => {
+            if (r.status === 'blank') {
+                statusLines.push('');
+                overlapLines.push('');
+                return;
+            }
             const st = statusMap[r.status];
             const overlap = r.overlap || '-';
             const matchedB = r.matched_b.length ? r.matched_b.join(', ') : '-';
@@ -151,7 +157,7 @@ export async function findIpIntersections() {
                 </div>
             `;
             statusLines.push(st.label);
-            overlapLines.push(r.overlap);
+            overlapLines.push(r.overlap || 'None');
         });
         
         const errorLines = [

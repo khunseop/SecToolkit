@@ -55,8 +55,9 @@ def test_ip_intersect_merges_multiple_b_items():
     assert len(r["matched_b"]) == 3
 
 
-def test_ip_intersect_reports_parse_errors():
-    data = _post("10.0.0.0/24\nnot-an-ip\n10.0.0.9-10.0.0.1", "10.0.0.1\nxx")
-    assert len(data["results"]) == 1
+def test_ip_intersect_keeps_every_a_row():
+    data = _post("10.0.0.0/24\nnot-an-ip\n\n10.0.0.9-10.0.0.1\n8.8.8.8\n\n", "10.0.0.1\nxx")
+    assert [r["status"] for r in data["results"]] == ["partial", "error", "blank", "error", "none"]
+    assert [r["source_a"] for r in data["results"]] == ["10.0.0.0/24", "not-an-ip", "", "10.0.0.9-10.0.0.1", "8.8.8.8"]
     assert data["errors"]["a"] == ["not-an-ip", "10.0.0.9-10.0.0.1"]
     assert data["errors"]["b"] == ["xx"]

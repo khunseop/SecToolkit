@@ -218,24 +218,26 @@ class AnalyzerService:
         """Set A 항목 기준으로 Set B와의 겹침 여부/겹친 값을 반환한다.
 
         status: none(겹침 없음) / partial(일부 겹침) / full(A 항목 전체가 B에 포함)
+              / error(A 항목 파싱 실패) / blank(A의 빈 줄)
         """
+        def parse_item(item):
+            if '-' in item:
+                start_ip, end_ip = [ip.strip() for ip in item.split('-')]
+                start_int = int(ipaddress.IPv4Address(start_ip))
+                end_int = int(ipaddress.IPv4Address(end_ip))
+                if start_int > end_int:
+                    raise ValueError("range start is after end")
+                return start_int, end_int
+            net = ipaddress.IPv4Network(item, strict=False)
+            return int(net.network_address), int(net.broadcast_address)
+
         def parse_ips(raw_text):
             parsed, errors = [], []
             for item in (line.strip() for line in raw_text.split('\n')):
                 if not item:
                     continue
                 try:
-                    if '-' in item:
-                        start_ip, end_ip = [ip.strip() for ip in item.split('-')]
-                        start_int = int(ipaddress.IPv4Address(start_ip))
-                        end_int = int(ipaddress.IPv4Address(end_ip))
-                        if start_int > end_int:
-                            raise ValueError("range start is after end")
-                    else:
-                        net = ipaddress.IPv4Network(item, strict=False)
-                        start_int = int(net.network_address)
-                        end_int = int(net.broadcast_address)
-                    parsed.append((start_int, end_int, item))
+                    parsed.append((*parse_item(item), item))
                 except Exception:
                     errors.append(item)
             return parsed, errors
@@ -244,11 +246,21 @@ class AnalyzerService:
             s = str(ipaddress.IPv4Address(start))
             return s if start == end else f"{s} - {ipaddress.IPv4Address(end)}"
 
-        ips_a, errors_a = parse_ips(list_a)
+        _, errors_a = parse_ips(list_a)
         ips_b, errors_b = parse_ips(list_b)
         results = []
 
-        for start_a, end_a, orig_a in ips_a:
+        # Set A는 빈 줄/오류 줄도 위치를 유지해 입력 행과 결과 행을 1:1로 맞춘다 (끝의 빈 줄만 제외)
+        for line in list_a.rstrip().split('\n'):
+            orig_a = line.strip()
+            if not orig_a:
+                results.append({"source_a": "", "status": "blank", "overlap": "", "matched_b": []})
+                continue
+            try:
+                start_a, end_a = parse_item(orig_a)
+            except Exception:
+                results.append({"source_a": orig_a, "status": "error", "overlap": "", "matched_b": []})
+                continue
             pieces, matched_b = [], []
             for start_b, end_b, orig_b in ips_b:
                 overlap_start = max(start_a, start_b)
